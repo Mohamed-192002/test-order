@@ -1,0 +1,16 @@
+﻿global using Mapster;
+global using MapsterMapper;
+global using Microsoft.AspNetCore.Identity;
+global using Microsoft.AspNetCore.Mvc;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.Localization;
+global using System.Net;
+global using Templete.Application.Dtos;
+global using Templete.Application.Helpers;
+global using Templete.Application.Parameters;
+global using Templete.Domain.Bases;
+global using Templete.Domain.Entities;
+global using Templete.Domain.Entities.Bases;
+global using Templete.Domain.Interfaces;
+global using Templete.Domain.Models;
+global using OrderTest.Api.Helpers;

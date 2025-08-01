@@ -1,0 +1,25 @@
+﻿global using Microsoft.AspNetCore.Identity;
+global using Templete.Core.Consts;
+global using Templete.Core.Enums;
+global using Templete.Domain.Bases;
+global using Templete.Domain.Entities;
+global using Microsoft.Extensions.Localization;
+global using Wasalha.Api.Controllers.Common;
+
+global using Templete.Application.Dtos;
+global using Templete.Application.Parameters;
+global using Mapster;
+global using Microsoft.AspNetCore.Mvc;
+global using Microsoft.EntityFrameworkCore;
+global using System.Net;
+global using Templete.Application.Helpers;
+global using Templete.Domain.Entities.Bases;
+global using Wasalha.Api.Helpers;
+global using Templete.Domain.Interfaces;
+global using Templete.Domain.Models;
+global using Templete.Domain.Models;
+global using MapsterMapper;
+global using Template.Application.AuthService;
+global using Template.Application.Dtos;
+global using Template.Application.Parameters;
+global using Templete.Application.Extensions;

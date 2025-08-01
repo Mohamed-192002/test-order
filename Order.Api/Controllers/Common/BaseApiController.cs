@@ -1,0 +1,134 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using OrderTest.Api.Helpers;
+
+namespace OrderTest.Api.Controllers.Common
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    
+    public class BaseApiController<T, TDto, TAdd> : ControllerBase
+         where T : EntityBase, IEntity
+         where TDto : class, IEntityDto
+         where TAdd : class
+    {
+        protected IBaseRepository<T> _baseRepository;
+        protected IUnitOfWork _unitOfWork;
+        public readonly IStringLocalizer _localization;
+
+        public BaseApiController(IServiceProvider _serviceProvider, IStringLocalizer<T> localization)
+        {
+            _unitOfWork = _serviceProvider.GetRequiredService<IUnitOfWork>();
+            _baseRepository = _unitOfWork.repository<T>();
+            _localization = localization;
+        }
+
+        #region Read
+        [HttpPost("[action]")]
+        [ProducesResponseType(typeof(string), (int)HttpStatusCode.Unauthorized)]
+        public virtual async Task<IActionResult> GetAll([FromBody] BaseSpecPrams<TDto> specParams)
+        {
+            var query = _baseRepository.AsQueryable()
+                                        .ProjectToType<TDto>()
+                                        .DynamicSearch(specParams)
+                                        .DynamicSort(specParams.SortColumn, specParams.SortDirection);
+
+            int totalItems = await query.CountAsync();
+            var data = new List<TDto>();
+            if (!specParams.isPagingEnabled)
+                data = await query.ToListAsync();
+            else
+                data = await query
+                   .Skip((specParams.pageIndex - 1) * specParams.pageSize)
+                   .Take(specParams.pageSize)
+                   .ToListAsync();
+
+            var pagedResult = new Pagination<TDto>(
+                            specParams.pageIndex,
+                            specParams.pageSize,
+                            data.Count,
+                            data,
+                            totalItems
+            );
+
+            return Ok(pagedResult);
+        }
+        [ProducesResponseType(typeof(string), (int)HttpStatusCode.Unauthorized)]
+        [HttpGet("{id}")]
+        public virtual async Task<IActionResult> GetById(int id)
+        {
+            var message = string.Empty;
+            var querable = _baseRepository.AsQueryable(x => x.Id == id);
+
+            if (!querable.Any())
+            {
+                message = string.Format(_localization[JsonKey.NotFound], id);
+                return StatusCode(404, new ApiResponse<string>(message, false));
+            }
+
+            try
+            {
+                var dto = await querable.ProjectToType<TDto>().FirstOrDefaultAsync();
+                return StatusCode(200, new ApiResponse<TDto>(dto!));
+            }
+            catch (Exception ex)
+            {
+                message = "An error occurred while processing your request";
+                return StatusCode(500, new ApiResponse<TDto>(message, false, ex));
+            }
+        }
+        #endregion
+
+        #region Write
+        [HttpPost("[action]")]
+        [ProducesResponseType(typeof(string), (int)HttpStatusCode.Unauthorized)]
+        public virtual async Task<IActionResult> Add([FromBody] TAdd addDto)
+        {
+            string message = string.Empty;
+            if (addDto is null)
+            {
+                message = string.Format(_localization[JsonKey.InvalidData]);
+                return StatusCode(404, new ApiResponse<string>(message, false));
+            }
+            try
+            {
+                var entity = addDto.Adapt<T>();
+                await _baseRepository.AddAsync(entity);
+                await _unitOfWork.Complete();
+                return RedirectToAction(nameof(GetById), new { id = entity.Id });
+            }
+            catch (Exception ex)
+            {
+                message = "An error occurred while processing your request";
+                return StatusCode(500, new ApiResponse<string>(message, false, ex));
+            }
+
+        }
+     
+        [HttpDelete("{id}")]
+        [ProducesResponseType(typeof(string), (int)HttpStatusCode.Unauthorized)]
+        public virtual async Task<IActionResult> Delete(int id)
+        {
+            string message = string.Empty;
+            var entity = await _baseRepository.AsQueryable(x => x.Id == id).FirstOrDefaultAsync();
+            if (entity is null)
+            {
+                message = string.Format(_localization[JsonKey.NotFound], $"Id : {id}");
+                return StatusCode(404, new ApiResponse<string>(message, false));
+            }
+            try
+            {
+                _baseRepository.Delete(entity);
+                await _unitOfWork.Complete();
+                return Ok(new ApiResponse<string>(_localization[JsonKey.deleteSucess], true));
+            }
+            catch (Exception ex)
+            {
+                message = "An error occurred while processing your request";
+                return StatusCode(500, new ApiResponse<string>(message, false, ex));
+            }
+        }
+        #endregion
+      
+    }
+}
